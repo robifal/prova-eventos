@@ -1,18 +1,3 @@
-// Prisma Schema (SQLite). Os blocos generator/datasource já estão prontos.
-//
-// SUA TAREFA (núcleo): modelar o 1-N
-//   - Local:  nome (obrigatório), cidade (obrigatório).
-//   - Evento: titulo, data (texto AAAA-MM-DD), vagas (inteiro) e PERTENCE A UM Local.
-//             Um Local pode sediar VÁRIOS Eventos.
-//
-// SUA TAREFA (bônus): o N-N com entidade de junção
-//   - Participante: nome, email (ÚNICO).
-//   - Inscricao:    liga UM Participante a UM Evento; o par deve ser ÚNICO.
-//
-// Dicas: de que lado fica a chave estrangeira no 1-N? Como declarar os dois lados?
-// Para o N-N com atributos, a junção é um model próprio com dois @relation.
-// Depois de modelar, rode:  npx prisma migrate dev --name init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -22,7 +7,40 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// TODO (núcleo): model Local  { ... }
-// TODO (núcleo): model Evento { ... }
-// TODO (bônus):  model Participante { ... }
-// TODO (bônus):  model Inscricao    { ... }
+
+// 1-N: um Local tem varios Eventos
+model Local {
+  id      Int      @id @default(autoincrement())
+  nome    String
+  cidade  String
+  eventos Evento[]
+}
+
+// a chave estrangeira (localId) fica no lado N
+model Evento {
+  id         Int         @id @default(autoincrement())
+  titulo     String
+  data       String
+  vagas      Int
+  localId    Int
+  local      Local       @relation(fields: [localId], references: [id])
+  inscricoes Inscricao[]
+}
+
+model Participante {
+  id         Int         @id @default(autoincrement())
+  nome       String
+  email      String      @unique
+  inscricoes Inscricao[]
+}
+
+// N-N: a juncao liga um Participante a um Evento
+model Inscricao {
+  id             Int          @id @default(autoincrement())
+  participanteId Int
+  eventoId       Int
+  participante   Participante @relation(fields: [participanteId], references: [id])
+  evento         Evento       @relation(fields: [eventoId], references: [id])
+
+  @@unique([participanteId, eventoId])
+}
